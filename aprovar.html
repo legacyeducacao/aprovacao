@@ -65,7 +65,8 @@
     <p class="resumo" id="resumo"></p>
   </header>
   <div id="aviso" class="aviso oculto" role="status"></div>
-  <button id="btn-todos" class="todos oculto" type="button">Aprovar todas as publicações</button>
+  <button id="btn-todos" class="todos oculto" type="button">Aprovar a semana toda</button>
+  <p id="dica-um-a-um" class="resumo oculto">Ou responda uma por uma: aprove ou peça ajuste em cada publicação e diga o que mudar.</p>
   <section id="lista"></section>
   <div id="identificacao" class="cartao oculto">
     <label for="nome">Seu nome</label>
@@ -170,7 +171,7 @@
         card.appendChild(det);
       }
       var feito = decididoTexto(p);
-      if (feito && !escolha) card.appendChild(el("p", "decidido", feito + (p.pode_decidir ? " A resposta pode ser alterada até a publicação." : "")));
+      if (feito && !escolha) card.appendChild(el("p", "decidido", feito + (p.status === "ajuste_pedido" ? " Nossa equipe está fazendo o ajuste e envia a nova versão para a sua aprovação." : "")));
       if (p.pode_decidir) {
         decidiveis++;
         var bt = el("div", "escolha");
@@ -183,12 +184,12 @@
         bt.appendChild(ap);
         card.appendChild(bt);
         if (escolha && escolha.decisao === "ajuste") {
-          var lb = el("label", "", "O que precisa mudar?");
+          var lb = el("label", "", "O que precisa mudar, e onde?");
           lb.htmlFor = "obs-" + p.id;
           var tx = el("textarea");
           tx.id = "obs-" + p.id;
           tx.maxLength = 2000;
-          tx.placeholder = "Ex.: trocar a foto da página 3";
+          tx.placeholder = p.midias.length > 1 ? "Ex.: na página 3, trocar o preço para R$ 899" : "Ex.: no título, trocar \"reta final\" por \"última chance\"";
           tx.value = escolha.comentario || "";
           tx.oninput = function () { escolhas[p.id].comentario = tx.value; };
           card.appendChild(lb);
@@ -200,12 +201,22 @@
     var marcadas = Object.keys(escolhas).length;
     var aguardando = posts.filter(function (p) { return p.status === "aguardando_cliente" && !escolhas[p.id]; }).length;
     $("btn-todos").classList.toggle("oculto", aguardando === 0);
+    $("dica-um-a-um").classList.toggle("oculto", aguardando === 0);
     $("identificacao").classList.toggle("oculto", decidiveis === 0);
     $("rodape").classList.toggle("oculto", marcadas === 0);
     $("pendentes").textContent = marcadas === 1 ? "1 resposta marcada" : marcadas + " respostas marcadas";
     var total = posts.length;
-    var aprovados = posts.filter(function (p) { return p.status === "aprovado" || p.status === "publicado"; }).length;
+    var aprovados = posts.filter(function (p) { return p.status === "aprovado" || p.status === "publicado" || p.status === "publicando"; }).length;
     $("resumo").textContent = total + (total === 1 ? " publicação" : " publicações") + " · " + aprovados + (aprovados === 1 ? " aprovada" : " aprovadas");
+    // Tudo respondido: o link vira só a confirmação, sem botões (a resposta dada não muda mais).
+    if (total > 0 && decidiveis === 0) {
+      var ajustes = posts.filter(function (p) { return p.status === "ajuste_pedido"; }).length;
+      var msg = "Semana respondida. Obrigado!\n\n";
+      if (aprovados > 0) msg += (aprovados === total ? "Todas as publicações foram aprovadas" : aprovados + (aprovados === 1 ? " publicação foi aprovada" : " publicações foram aprovadas")) + " e já estão agendadas para ir ao ar nos dias e horários indicados abaixo.";
+      if (ajustes > 0) msg += (aprovados > 0 ? "\n\n" : "") + (ajustes === 1 ? "O ajuste que você pediu já está com a nossa equipe." : "Os " + ajustes + " ajustes que você pediu já estão com a nossa equipe.") + " Assim que estiver pronto, enviamos a nova versão para a sua aprovação.";
+      aviso(msg, "ok");
+      $("aviso").style.whiteSpace = "pre-line";
+    }
   }
 
   function carregar() {
