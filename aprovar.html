@@ -34,7 +34,9 @@
   .contador { text-align: center; font-size: 13px; color: var(--suave); margin: 6px 0 0; }
   details { margin-top: 10px; }
   summary { cursor: pointer; font-weight: 600; font-size: 14px; }
-  .legenda { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size: 15px; }
+  .bloco-legenda { margin-top: 12px; padding: 12px 14px; background: var(--fundo); border-radius: 12px; }
+  .bloco-legenda .rotulo { margin: 0 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .legenda { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 15px; }
   .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   button { font: inherit; font-weight: 700; padding: 11px; border-radius: 10px; border: 1px solid var(--borda); background: #fff; color: var(--texto); cursor: pointer; }
   button.marcado-ok { background: var(--verde); border-color: var(--verde); color: #fff; }
@@ -164,11 +166,12 @@
         });
         card.appendChild(cont);
       }
+      // A legenda vem logo abaixo da arte, sempre à vista: o cliente aprova o post inteiro como vai ao ar.
       if (p.legenda) {
-        var det = el("details");
-        det.appendChild(el("summary", "", "Ver a legenda"));
-        det.appendChild(el("p", "legenda", p.legenda));
-        card.appendChild(det);
+        var leg = el("div", "bloco-legenda");
+        leg.appendChild(el("p", "rotulo", "Legenda"));
+        leg.appendChild(el("p", "legenda", p.legenda));
+        card.appendChild(leg);
       }
       var feito = decididoTexto(p);
       if (feito && !escolha) card.appendChild(el("p", "decidido", feito + (p.status === "ajuste_pedido" ? " Nossa equipe está fazendo o ajuste e envia a nova versão para a sua aprovação." : "")));
