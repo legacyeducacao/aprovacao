@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Aprovação das publicações</title>
+<style>
+  :root {
+    --fundo: #f4f5f7; --cartao: #ffffff; --texto: #14171f; --suave: #5d6473; --borda: #e3e6eb;
+    --verde: #15803d; --verde-claro: #dcfce7; --ambar: #b45309; --ambar-claro: #fef3c7; --vermelho: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 120px; }
+  header p { margin: 0; color: var(--suave); font-size: 14px; }
+  h1 { margin: 2px 0 4px; font-size: 22px; line-height: 1.25; }
+  .resumo { color: var(--suave); font-size: 14px; margin: 0 0 16px; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  .cartao.ok { border-color: var(--verde); }
+  .cartao.ajuste { border-color: var(--ambar); }
+  .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .topo h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+  .quando { font-size: 14px; color: var(--suave); margin: 2px 0 0; }
+  .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .etiqueta { font-size: 12px; font-weight: 600; background: var(--fundo); border-radius: 999px; padding: 3px 9px; }
+  .selo { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .selo.ok { background: var(--verde-claro); color: var(--verde); }
+  .selo.ajuste { background: var(--ambar-claro); color: var(--ambar); }
+  .selo.neutro { background: var(--fundo); color: var(--suave); }
+  .midias { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; }
+  .midias img, .midias video { flex: 0 0 100%; width: 100%; scroll-snap-align: start; border-radius: 12px; background: #000; object-fit: contain; max-height: 65vh; }
+  .contador { text-align: center; font-size: 13px; color: var(--suave); margin: 6px 0 0; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .legenda { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size: 15px; }
+  .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  button { font: inherit; font-weight: 700; padding: 11px; border-radius: 10px; border: 1px solid var(--borda); background: #fff; color: var(--texto); cursor: pointer; }
+  button.marcado-ok { background: var(--verde); border-color: var(--verde); color: #fff; }
+  button.marcado-ajuste { background: var(--ambar); border-color: var(--ambar); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+  input, textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; color: var(--texto); }
+  textarea { min-height: 84px; resize: vertical; }
+  .decidido { margin: 10px 0 0; font-size: 14px; color: var(--suave); }
+  .aviso { border-radius: 12px; padding: 12px 14px; font-weight: 600; margin-bottom: 16px; }
+  .aviso.ok { background: var(--verde-claro); color: var(--verde); }
+  .aviso.ajuste { background: var(--ambar-claro); color: var(--ambar); }
+  .aviso.erro { background: #fee2e2; color: var(--vermelho); }
+  .rodape { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--borda); padding: 12px 16px; }
+  .rodape div { max-width: 560px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .rodape p { margin: 0; flex: 1; font-size: 14px; color: var(--suave); }
+  .enviar { background: var(--verde); border-color: var(--verde); color: #fff; padding: 12px 18px; }
+  .todos { width: 100%; margin-bottom: 16px; }
+  .oculto { display: none !important; }
+  footer { text-align: center; font-size: 12px; color: var(--suave); margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p id="cliente">Carregando…</p>
+    <h1 id="titulo">Publicações para aprovação</h1>
+    <p class="resumo" id="resumo"></p>
+  </header>
+  <div id="aviso" class="aviso oculto" role="status"></div>
+  <button id="btn-todos" class="todos oculto" type="button">Aprovar todas as publicações</button>
+  <section id="lista"></section>
+  <div id="identificacao" class="cartao oculto">
+    <label for="nome">Seu nome</label>
+    <input id="nome" autocomplete="name" maxlength="80">
+  </div>
+  <footer>Publicações gerenciadas pela Legacy</footer>
+</main>
+<div class="rodape oculto" id="rodape">
+  <div>
+    <p id="pendentes"></p>
+    <button class="enviar" id="btn-enviar" type="button">Enviar respostas</button>
+  </div>
+</div>
+<script>
+  // Endereço das funções da nuvem do Legacy OS.
+  var API = "https://lnukmafkeqqeefarozbh.supabase.co/functions/v1/social-aprovacao";
+  var FORMATOS = { feed: "Post no feed", carrossel: "Carrossel", reels: "Reels", stories: "Stories" };
+  var REDES = { instagram: "Instagram", linkedin: "LinkedIn" };
+  var q = new URLSearchParams(location.search);
+  var r = q.get("r") || "";
+  var c = q.get("c") || "link";
+  var escolhas = {};
+  var posts = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function aviso(texto, tipo) {
+    var a = $("aviso");
+    a.textContent = texto;
+    a.className = "aviso " + tipo;
+  }
+
+  function quando(iso) {
+    if (!iso) return "Data a definir";
+    var d = new Date(iso);
+    var dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+    return dia.charAt(0).toUpperCase() + dia.slice(1) + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  }
+
+  function el(tag, classe, texto) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+
+  function selo(p) {
+    if (p.status === "aprovado") return el("span", "selo ok", "Aprovado");
+    if (p.status === "ajuste_pedido") return el("span", "selo ajuste", "Ajuste pedido");
+    if (p.status === "publicado" || p.status === "publicando") return el("span", "selo ok", "Publicado");
+    if (!p.pode_decidir) return el("span", "selo neutro", "Em ajuste pela equipe");
+    return el("span", "selo neutro", "Aguardando");
+  }
+
+  function decididoTexto(p) {
+    var a = p.aprovacao || {};
+    if (!a.nome) return "";
+    var pelo = a.canal === "email" ? " pelo e-mail" : a.canal === "whatsapp" ? " pelo WhatsApp" : "";
+    var em = a.em ? " em " + new Date(a.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+    return (a.decisao === "aprovado" ? "Aprovado por " : "Ajuste pedido por ") + a.nome + pelo + em + ".";
+  }
+
+  function desenhar() {
+    var lista = $("lista");
+    lista.innerHTML = "";
+    var decidiveis = 0;
+    posts.forEach(function (p) {
+      var escolha = escolhas[p.id];
+      var classe = escolha ? (escolha.decisao === "aprovar" ? " ok" : " ajuste") : p.status === "aprovado" ? " ok" : p.status === "ajuste_pedido" ? " ajuste" : "";
+      var card = el("article", "cartao" + classe);
+      var topo = el("div", "topo");
+      var t = el("div");
+      t.appendChild(el("h2", "", p.titulo || FORMATOS[p.formato] || "Publicação"));
+      t.appendChild(el("p", "quando", quando(p.agendado_para)));
+      topo.appendChild(t);
+      topo.appendChild(selo(p));
+      card.appendChild(topo);
+      var etq = el("div", "etiquetas");
+      etq.appendChild(el("span", "etiqueta", REDES[p.rede] || p.rede));
+      etq.appendChild(el("span", "etiqueta", FORMATOS[p.formato] || p.formato));
+      if (p.conta) etq.appendChild(el("span", "etiqueta", p.conta));
+      card.appendChild(etq);
+      var box = el("div", "midias");
+      p.midias.forEach(function (m) {
+        var mid = document.createElement(m.tipo === "video" ? "video" : "img");
+        mid.src = m.url;
+        if (m.tipo === "video") { mid.controls = true; mid.playsInline = true; mid.preload = "metadata"; }
+        else { mid.alt = "Página da publicação"; mid.loading = "lazy"; }
+        box.appendChild(mid);
+      });
+      card.appendChild(box);
+      if (p.midias.length > 1) {
+        var cont = el("p", "contador", "1 de " + p.midias.length + " · arraste para o lado");
+        box.addEventListener("scroll", function () {
+          cont.textContent = (Math.round(box.scrollLeft / box.clientWidth) + 1) + " de " + p.midias.length + " · arraste para o lado";
+        });
+        card.appendChild(cont);
+      }
+      if (p.legenda) {
+        var det = el("details");
+        det.appendChild(el("summary", "", "Ver a legenda"));
+        det.appendChild(el("p", "legenda", p.legenda));
+        card.appendChild(det);
+      }
+      var feito = decididoTexto(p);
+      if (feito && !escolha) card.appendChild(el("p", "decidido", feito + (p.pode_decidir ? " A resposta pode ser alterada até a publicação." : "")));
+      if (p.pode_decidir) {
+        decidiveis++;
+        var bt = el("div", "escolha");
+        var aj = el("button", escolha && escolha.decisao === "ajuste" ? "marcado-ajuste" : "", "Pedir ajuste");
+        var ap = el("button", escolha && escolha.decisao === "aprovar" ? "marcado-ok" : "", "Aprovar");
+        aj.type = ap.type = "button";
+        aj.onclick = function () { escolhas[p.id] = { decisao: "ajuste", comentario: (escolhas[p.id] && escolhas[p.id].comentario) || "" }; desenhar(); var tx = document.getElementById("obs-" + p.id); if (tx) tx.focus(); };
+        ap.onclick = function () { escolhas[p.id] = { decisao: "aprovar" }; desenhar(); };
+        bt.appendChild(aj);
+        bt.appendChild(ap);
+        card.appendChild(bt);
+        if (escolha && escolha.decisao === "ajuste") {
+          var lb = el("label", "", "O que precisa mudar?");
+          lb.htmlFor = "obs-" + p.id;
+          var tx = el("textarea");
+          tx.id = "obs-" + p.id;
+          tx.maxLength = 2000;
+          tx.placeholder = "Ex.: trocar a foto da página 3";
+          tx.value = escolha.comentario || "";
+          tx.oninput = function () { escolhas[p.id].comentario = tx.value; };
+          card.appendChild(lb);
+          card.appendChild(tx);
+        }
+      }
+      lista.appendChild(card);
+    });
+    var marcadas = Object.keys(escolhas).length;
+    var aguardando = posts.filter(function (p) { return p.status === "aguardando_cliente" && !escolhas[p.id]; }).length;
+    $("btn-todos").classList.toggle("oculto", aguardando === 0);
+    $("identificacao").classList.toggle("oculto", decidiveis === 0);
+    $("rodape").classList.toggle("oculto", marcadas === 0);
+    $("pendentes").textContent = marcadas === 1 ? "1 resposta marcada" : marcadas + " respostas marcadas";
+    var total = posts.length;
+    var aprovados = posts.filter(function (p) { return p.status === "aprovado" || p.status === "publicado"; }).length;
+    $("resumo").textContent = total + (total === 1 ? " publicação" : " publicações") + " · " + aprovados + (aprovados === 1 ? " aprovada" : " aprovadas");
+  }
+
+  function carregar() {
+    if (r.length < 20) { aviso("Link incompleto. Confira se copiou o endereço inteiro.", "erro"); $("cliente").textContent = ""; return; }
+    fetch(API + "?r=" + encodeURIComponent(r) + "&c=" + encodeURIComponent(c)).then(function (x) { return x.json(); }).then(function (d) {
+      if (d.erro) { aviso(d.erro, "erro"); $("cliente").textContent = ""; return; }
+      $("cliente").textContent = d.cliente;
+      if (d.semana) {
+        var s = new Date(d.semana + "T12:00:00-03:00");
+        var f = new Date(s.getTime() + 6 * 86400000);
+        var dm = function (x) { return x.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }); };
+        $("titulo").textContent = "Semana de " + dm(s) + " a " + dm(f);
+      }
+      posts = d.posts || [];
+      desenhar();
+    }).catch(function () { aviso("Não foi possível carregar as publicações. Verifique a internet e recarregue a página.", "erro"); $("cliente").textContent = ""; });
+  }
+
+  function enviar() {
+    var nome = $("nome").value.trim();
+    if (!nome) { aviso("Escreva o seu nome antes de enviar.", "erro"); $("nome").focus(); return; }
+    var decisoes = [];
+    for (var id in escolhas) {
+      var e = escolhas[id];
+      if (e.decisao === "ajuste" && !(e.comentario || "").trim()) {
+        aviso("Conte o que precisa mudar em cada publicação com ajuste.", "erro");
+        var tx = document.getElementById("obs-" + id);
+        if (tx) tx.focus();
+        return;
+      }
+      decisoes.push({ post_id: id, decisao: e.decisao, comentario: (e.comentario || "").trim() });
+    }
+    $("btn-enviar").disabled = true;
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ r: r, c: c, nome: nome, decisoes: decisoes }) })
+      .then(function (x) { return x.json(); })
+      .then(function (d) {
+        $("btn-enviar").disabled = false;
+        if (d.erro) { aviso(d.erro, "erro"); return; }
+        escolhas = {};
+        posts = d.posts || posts;
+        var pend = posts.filter(function (p) { return p.status === "aguardando_cliente"; }).length;
+        var msg = pend === 0 ? "Respostas registradas. As publicações aprovadas sairão na data e no horário indicados." : "Respostas registradas. Ainda há " + pend + (pend === 1 ? " publicação aguardando" : " publicações aguardando") + " a sua resposta.";
+        if (d.avisos && d.avisos.length) msg += " Observação: " + d.avisos.join("; ") + ".";
+        aviso(msg, d.avisos && d.avisos.length ? "ajuste" : "ok");
+        desenhar();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      })
+      .catch(function () { $("btn-enviar").disabled = false; aviso("Não foi possível enviar. Tente de novo.", "erro"); });
+  }
+
+  $("btn-todos").addEventListener("click", function () {
+    posts.forEach(function (p) { if (p.status === "aguardando_cliente" && !escolhas[p.id]) escolhas[p.id] = { decisao: "aprovar" }; });
+    desenhar();
+    $("nome").focus();
+  });
+  $("btn-enviar").addEventListener("click", enviar);
+  try { $("nome").value = localStorage.getItem("aprovador") || ""; } catch (e) {}
+  $("nome").addEventListener("change", function () { try { localStorage.setItem("aprovador", $("nome").value.trim()); } catch (e) {} });
+  carregar();
+</script>
+</body>
+</html>
