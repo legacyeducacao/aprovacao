@@ -73,12 +73,26 @@
   .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .etiqueta { font-size: 11px; font-weight: 600; color: var(--suave); background: var(--superficie-2); border: 1px solid var(--linha); border-radius: 999px; padding: 4px 10px; }
 
-  .midias { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 14px; scrollbar-width: none; }
-  .midias::-webkit-scrollbar { display: none; }
-  .midias img, .midias video { flex: 0 0 100%; width: 100%; scroll-snap-align: center; border-radius: 14px; background: #000; object-fit: contain; max-height: 72vh; display: block; }
+  .galeria { position: relative; }
+  .midias { overflow: hidden; border-radius: 14px; background: #000; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
+  .midias.arrastando { cursor: grabbing; }
+  .trilho { display: flex; will-change: transform; }
+  .pagina { flex: 0 0 100%; min-width: 0; display: flex; justify-content: center; align-items: center; }
+  .midias img, .midias video { width: 100%; object-fit: contain; max-height: 72vh; display: block; background: #000; }
+  .midias img { -webkit-user-drag: none; pointer-events: none; }
+  .dica { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--apagado); transition: opacity .3s ease; }
+  .dica.oculta { display: none; }
+  .seta { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(12,10,18,.72); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0 0 3px; backdrop-filter: blur(6px); transition: opacity .2s ease, background .2s ease; }
+  .seta:hover { background: rgba(166,35,249,.85); }
+  .seta:disabled { opacity: 0; pointer-events: none; }
+  .seta.esq { left: 10px; }
+  .seta.dir { right: 10px; }
+  .contador { position: absolute; bottom: 10px; right: 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(12,10,18,.72); border-radius: 999px; padding: 4px 10px; pointer-events: none; }
   .pontos { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-  .pontos span { width: 6px; height: 6px; border-radius: 999px; background: var(--linha-forte); transition: width .2s ease, background .2s ease; }
-  .pontos span.atual { width: 18px; background: var(--roxo); }
+  .pontos button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--linha-forte); cursor: pointer; transition: width .2s ease, background .2s ease; }
+  .pontos button.atual { width: 20px; background: var(--roxo); }
+  .pontos button { position: relative; }
+  .pontos button::after { content: ""; position: absolute; inset: -10px -4px; }
 
   .legenda-bloco { margin-top: 14px; padding: 14px 16px; background: var(--superficie-2); border: 1px solid var(--linha); border-radius: 14px; }
   .rotulo { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
@@ -215,24 +229,101 @@
   }
 
   function midias(p, card) {
+    var total = p.midias.length;
+    var galeria = el("div", "galeria");
     var box = el("div", "midias");
+    var trilho = el("div", "trilho");
     p.midias.forEach(function (m, i) {
       var mid = document.createElement(m.tipo === "video" ? "video" : "img");
       mid.src = m.url;
       if (m.tipo === "video") { mid.controls = true; mid.playsInline = true; mid.preload = "metadata"; }
-      else { mid.alt = p.midias.length > 1 ? "Página " + (i + 1) + " de " + p.midias.length : "Arte da publicação"; mid.loading = "lazy"; mid.decoding = "async"; }
-      box.appendChild(mid);
+      else { mid.alt = total > 1 ? "Página " + (i + 1) + " de " + total : "Arte da publicação"; mid.decoding = "async"; mid.draggable = false; }
+      var pg = el("div", "pagina");
+      pg.appendChild(mid);
+      trilho.appendChild(pg);
     });
-    card.appendChild(box);
-    if (p.midias.length > 1) {
-      var pontos = el("div", "pontos");
-      p.midias.forEach(function (_, i) { pontos.appendChild(el("span", i === 0 ? "atual" : "")); });
-      box.addEventListener("scroll", function () {
-        var atual = Math.round(box.scrollLeft / box.clientWidth);
-        Array.prototype.forEach.call(pontos.children, function (s, i) { s.className = i === atual ? "atual" : ""; });
-      }, { passive: true });
-      card.appendChild(pontos);
-    }
+    box.appendChild(trilho);
+    galeria.appendChild(box);
+    card.appendChild(galeria);
+    if (total < 2) return;
+
+    var atual = 0;
+    var contador = el("span", "contador");
+    var antes = el("button", "seta esq", "‹");
+    var depois = el("button", "seta dir", "›");
+    antes.type = depois.type = "button";
+    antes.setAttribute("aria-label", "Página anterior");
+    depois.setAttribute("aria-label", "Próxima página");
+    galeria.appendChild(contador);
+    galeria.appendChild(antes);
+    galeria.appendChild(depois);
+    var pontos = el("div", "pontos");
+    var dica = el("p", "dica", "Arraste para o lado ou use as setas para ver as " + total + " páginas");
+    p.midias.forEach(function (_, i) {
+      var b = el("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Ver a página " + (i + 1));
+      b.addEventListener("click", function () { ir(i); });
+      pontos.appendChild(b);
+    });
+    var mover = function (px, animado) {
+      trilho.style.transition = animado ? "transform .32s cubic-bezier(.22,.8,.3,1)" : "none";
+      trilho.style.transform = "translate3d(" + (-atual * box.clientWidth + px) + "px,0,0)";
+    };
+    var ir = function (i) {
+      atual = Math.max(0, Math.min(total - 1, i));
+      mover(0, true);
+      Array.prototype.forEach.call(pontos.children, function (s, k) { s.className = k === atual ? "atual" : ""; });
+      contador.textContent = (atual + 1) + "/" + total;
+      antes.disabled = atual === 0;
+      depois.disabled = atual === total - 1;
+      if (atual > 0) dica.classList.add("oculta");
+    };
+    antes.addEventListener("click", function () { ir(atual - 1); });
+    depois.addEventListener("click", function () { ir(atual + 1); });
+    box.tabIndex = 0;
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); ir(atual + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); ir(atual - 1); }
+    });
+    window.addEventListener("resize", function () { mover(0, false); });
+
+    // Arrastar: o mesmo para dedo e mouse. Na vertical a página rola normalmente (touch-action: pan-y).
+    var x0 = 0, y0 = 0, dx = 0, t0 = 0, segurando = false, lateral = false, id = null;
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || e.target.tagName === "VIDEO") return;
+      segurando = true; lateral = false; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = Date.now();
+    });
+    box.addEventListener("pointermove", function (e) {
+      if (!segurando || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (!lateral) {
+        if (Math.abs(dx) < 6) return;
+        if (Math.abs(e.clientY - y0) > Math.abs(dx)) { segurando = false; return; }
+        lateral = true;
+        box.classList.add("arrastando");
+        try { box.setPointerCapture(id); } catch (_) {}
+      }
+      e.preventDefault();
+      var borda = (atual === 0 && dx > 0) || (atual === total - 1 && dx < 0);
+      mover(borda ? dx / 3 : dx, false);
+    });
+    var soltar = function (e) {
+      if (!segurando || e.pointerId !== id) return;
+      segurando = false;
+      box.classList.remove("arrastando");
+      if (!lateral) return;
+      var rapido = Math.abs(dx) > 30 && Date.now() - t0 < 300;
+      var longe = Math.abs(dx) > box.clientWidth * 0.18;
+      ir(rapido || longe ? atual + (dx < 0 ? 1 : -1) : atual);
+    };
+    box.addEventListener("pointerup", soltar);
+    box.addEventListener("pointercancel", soltar);
+    // Clique logo depois de arrastar não conta como clique.
+    box.addEventListener("click", function (e) { if (lateral) { e.preventDefault(); e.stopPropagation(); lateral = false; } }, true);
+    card.appendChild(pontos);
+    card.appendChild(dica);
+    ir(0);
   }
 
   function desenhar() {
