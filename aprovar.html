@@ -97,6 +97,15 @@
   .legenda-bloco { margin-top: 14px; padding: 14px 16px; background: var(--superficie-2); border: 1px solid var(--linha); border-radius: 14px; }
   .rotulo { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
   .legenda { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; line-height: 1.6; color: #E7E3EF; }
+  /* Peça reserva: aviso que não passa despercebido, antes da arte. */
+  .aviso-reserva { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0 14px; padding: 14px 16px; border-radius: 14px; border: 2px solid #F5B301; background: rgba(245, 179, 1, .14); color: #FFE9A8; font-size: 14.5px; line-height: 1.5; }
+  .aviso-reserva b { display: block; margin-bottom: 2px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #F5B301; }
+  .aviso-reserva .sinal { flex: none; width: 28px; height: 28px; border-radius: 999px; background: #F5B301; color: #1B1500; font-weight: 800; font-size: 18px; line-height: 28px; text-align: center; }
+  .post.reserva { border-color: #F5B301; }
+  /* Vídeo que o cliente grava: o roteiro no lugar da arte. */
+  .roteiro-bloco { margin-top: 12px; padding: 16px; border-radius: 14px; border: 1px solid var(--roxo); background: var(--superficie-2); }
+  .roteiro-bloco .chamada { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #fff; }
+  .roteiro { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; line-height: 1.65; color: #E7E3EF; }
 
   .decidido { margin: 12px 0 0; font-size: 13px; color: var(--suave); }
   .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -334,7 +343,7 @@
     posts.forEach(function (p) {
       var escolha = escolhas[p.id];
       var classe = escolha ? (escolha.decisao === "aprovar" ? " ok" : " ajuste") : p.status === "aprovado" || p.status === "publicado" ? " ok" : p.status === "ajuste_pedido" ? " ajuste" : "";
-      var card = el("article", "post" + classe);
+      var card = el("article", "post" + classe + (p.reserva ? " reserva" : ""));
       var topo = el("div", "post-topo");
       var t = el("div");
       t.appendChild(el("h2", "", p.titulo || FORMATOS[p.formato] || "Publicação"));
@@ -347,8 +356,28 @@
       etq.appendChild(el("span", "etiqueta", FORMATOS[p.formato] || p.formato));
       if (p.midias.length > 1) etq.appendChild(el("span", "etiqueta", p.midias.length + " páginas"));
       if (p.conta) etq.appendChild(el("span", "etiqueta", p.conta));
+      if (p.gravacao) etq.appendChild(el("span", "etiqueta", "Vídeo para você gravar"));
+      if (p.reserva) etq.appendChild(el("span", "etiqueta", "Reserva"));
       card.appendChild(etq);
-      midias(p, card);
+      if (p.reserva) {
+        var res = el("div", "aviso-reserva");
+        res.setAttribute("role", "note");
+        res.appendChild(el("span", "sinal", "!"));
+        var rt = el("div");
+        rt.appendChild(el("b", "", "Peça reserva"));
+        rt.appendChild(document.createTextNode("Esta arte só será publicada se o seu vídeo deste dia não chegar a tempo. Chegando o vídeo, é ele que vai ao ar e esta arte fica guardada."));
+        res.appendChild(rt);
+        card.appendChild(res);
+      }
+      if (p.gravacao) {
+        // Vídeo que o cliente grava: no lugar da arte, o roteiro para ele seguir.
+        var rot = el("div", "roteiro-bloco");
+        rot.appendChild(el("p", "chamada", "Este vídeo é você quem grava. Siga o roteiro abaixo e envie o vídeo até segunda-feira."));
+        rot.appendChild(el("p", "roteiro", p.roteiro));
+        card.appendChild(rot);
+      } else {
+        midias(p, card);
+      }
       // A legenda vem logo abaixo da arte, sempre à vista: o cliente aprova o post inteiro como vai ao ar.
       if (p.legenda) {
         var leg = el("div", "legenda-bloco");
@@ -362,7 +391,7 @@
         decidiveis++;
         var bt = el("div", "escolha");
         var aj = el("button", "btn btn-opcao" + (escolha && escolha.decisao === "ajuste" ? " marcado-ajuste" : ""), "Pedir ajuste");
-        var ap = el("button", "btn btn-opcao" + (escolha && escolha.decisao === "aprovar" ? " marcado-ok" : ""), "Aprovar");
+        var ap = el("button", "btn btn-opcao" + (escolha && escolha.decisao === "aprovar" ? " marcado-ok" : ""), p.gravacao ? "Vou gravar" : "Aprovar");
         aj.type = ap.type = "button";
         aj.setAttribute("aria-pressed", escolha && escolha.decisao === "ajuste" ? "true" : "false");
         ap.setAttribute("aria-pressed", escolha && escolha.decisao === "aprovar" ? "true" : "false");
