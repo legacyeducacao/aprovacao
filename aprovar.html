@@ -7,6 +7,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B0910">
 <title>Aprovação das publicações · Legacy Agency</title>
+<meta name="description" content="Veja cada post como vai ao ar e aprove ou peça ajuste.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Legacy Agency">
+<meta property="og:title" content="Aprovação das publicações · Legacy Agency">
+<meta property="og:description" content="Veja cada post como vai ao ar e aprove ou peça ajuste.">
+<meta property="og:image" content="https://legacyeducacao.github.io/aprovacao/marca/banner-aprovacao.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="marca/simbolo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -343,7 +353,7 @@
     posts.forEach(function (p) {
       var escolha = escolhas[p.id];
       var classe = escolha ? (escolha.decisao === "aprovar" ? " ok" : " ajuste") : p.status === "aprovado" || p.status === "publicado" ? " ok" : p.status === "ajuste_pedido" ? " ajuste" : "";
-      var card = el("article", "post" + classe + (p.reserva ? " reserva" : ""));
+      var card = el("article", "post" + classe + (p.reserva || (p.ultima_hora && p.pode_decidir) ? " reserva" : ""));
       var topo = el("div", "post-topo");
       var t = el("div");
       t.appendChild(el("h2", "", p.titulo || FORMATOS[p.formato] || "Publicação"));
@@ -368,6 +378,22 @@
         rt.appendChild(document.createTextNode("Esta arte só será publicada se o seu vídeo deste dia não chegar a tempo. Chegando o vídeo, é ele que vai ao ar e esta arte fica guardada."));
         res.appendChild(rt);
         card.appendChild(res);
+      }
+      if (p.ultima_hora && p.pode_decidir) {
+        // Post de última hora: prazo curto e publicação sem resposta, avisados antes da arte.
+        var hm = function (iso) { return new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }); };
+        var urg = el("div", "aviso-reserva");
+        urg.setAttribute("role", "note");
+        urg.appendChild(el("span", "sinal", "!"));
+        var ut = el("div");
+        ut.appendChild(el("b", "", "Atenção: prazo curto"));
+        ut.appendChild(document.createTextNode(
+          new Date(p.prazo).getTime() > Date.now()
+            ? "Responda até as " + hm(p.prazo) + ". Depois desse horário, este post será publicado automaticamente às " + hm(p.agendado_para) + ", mesmo sem resposta. Se precisar de ajuste, peça antes disso."
+            : "O prazo de resposta terminou às " + hm(p.prazo) + ". Este post será publicado às " + hm(p.agendado_para) + ". Se precisar de ajuste, peça agora."
+        ));
+        urg.appendChild(ut);
+        card.appendChild(urg);
       }
       if (p.gravacao) {
         // Vídeo que o cliente grava: no lugar da arte, o roteiro para ele seguir.
